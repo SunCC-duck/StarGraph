@@ -1,0 +1,19 @@
+# 星格图谱 - Cloudflare Worker 配置
+name = "star-graph-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ── 路由 (部署后自定义域名可在此绑定) ──
+# workers_dev = true 会自动分配 *.workers.dev 域名, 无需额外配置 DNS
+workers_dev = true
+
+# ── 环境变量 ──
+# ⚠️ 敏感值不要写在这里! 用 wrangler secret put 设置:
+#
+#   npx wrangler secret put APP_SECRET
+#   npx wrangler secret put DEEPSEEK_API_KEY
+#
+[vars]
+# 非敏感、可提交的配置
+ENVIRONMENT = "production"

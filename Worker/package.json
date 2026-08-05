@@ -1,0 +1,14 @@
+{
+  "name": "star-graph-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "星格图谱 DeepSeek API 代理 Worker",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^3.80.0"
+  }
+}
