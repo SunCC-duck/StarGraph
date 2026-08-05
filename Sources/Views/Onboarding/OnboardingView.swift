@@ -33,7 +33,7 @@ struct OnboardingView: View {
             
             VStack(spacing: 0) {
                 // MARK: - 顶部步骤指示器
-                if viewModel.currentStep != .complete {
+                if viewModel.currentStep != .complete && viewModel.currentStep != .profileInfo {
                     stepIndicator
                         .padding(.horizontal, 24)
                         .padding(.top, 60)
@@ -41,11 +41,20 @@ struct OnboardingView: View {
                 
                 // MARK: - 内容
                 TabView(selection: $viewModel.currentStep) {
+                    InputMethodPickerView()
+                        .tag(OnboardingViewModel.OnboardingStep.inputMethod)
+                    
                     ZodiacPickerView()
                         .tag(OnboardingViewModel.OnboardingStep.zodiac)
                     
                     MBTITestView()
                         .tag(OnboardingViewModel.OnboardingStep.mbtiTest)
+                    
+                    DirectMBTIPickerView()
+                        .tag(OnboardingViewModel.OnboardingStep.directSelect)
+                    
+                    ProfileInfoView()
+                        .tag(OnboardingViewModel.OnboardingStep.profileInfo)
                     
                     OnboardingCompleteView(viewModel: viewModel) { _ in
                         onComplete()
@@ -64,22 +73,22 @@ struct OnboardingView: View {
         }
     }
     
-    // MARK: - 步骤指示器
+    // MARK: - 步骤指示器（3个圆点）
     private var stepIndicator: some View {
         HStack(spacing: 0) {
-            ForEach(Array(OnboardingViewModel.OnboardingStep.allCases.prefix(2).enumerated()), id: \.element) { index, step in
+            ForEach(Array(viewModel.indicatorSteps.enumerated()), id: \.element) { index, step in
                 HStack(spacing: 8) {
                     // 步骤圆点
                     ZStack {
                         Circle()
                             .fill(
-                                viewModel.currentStepIndex >= index
+                                viewModel.indicatorStepIndex >= index
                                     ? StarTheme.gold
                                     : Color.white.opacity(0.2)
                             )
                             .frame(width: 28, height: 28)
                         
-                        if viewModel.currentStepIndex > index {
+                        if viewModel.indicatorStepIndex > index {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(StarTheme.deepNavy)
@@ -87,7 +96,7 @@ struct OnboardingView: View {
                             Text("\(index + 1)")
                                 .font(.system(size: 13, weight: .bold, design: .rounded))
                                 .foregroundColor(
-                                    viewModel.currentStepIndex >= index
+                                    viewModel.indicatorStepIndex >= index
                                         ? StarTheme.deepNavy
                                         : StarTheme.textTertiary
                                 )
@@ -97,16 +106,16 @@ struct OnboardingView: View {
                     Text(stepTitle(for: step))
                         .font(.system(size: 13, weight: .medium, design: .rounded))
                         .foregroundColor(
-                            viewModel.currentStepIndex >= index
+                            viewModel.indicatorStepIndex >= index
                                 ? StarTheme.gold
                                 : StarTheme.textTertiary
                         )
                 }
                 
-                if index < 1 {
+                if index < viewModel.indicatorSteps.count - 1 {
                     Rectangle()
                         .fill(
-                            viewModel.currentStepIndex > index
+                            viewModel.indicatorStepIndex > index
                                 ? StarTheme.gold
                                 : Color.white.opacity(0.15)
                         )
@@ -122,8 +131,11 @@ struct OnboardingView: View {
     
     private func stepTitle(for step: OnboardingViewModel.OnboardingStep) -> String {
         switch step {
+        case .inputMethod: return "选择方式"
         case .zodiac: return "选择星座"
-        case .mbtiTest: return "性格测试"
+        case .mbtiTest: return "答题测试"
+        case .directSelect: return "选择类型"
+        case .profileInfo: return "个人信息"
         case .complete: return "完成"
         }
     }

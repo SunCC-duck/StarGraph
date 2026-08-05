@@ -1,6 +1,13 @@
 import Foundation
 
 /// 每日运势引擎：基于规则引擎生成个性化运势卡片
+
+struct DailyOverview: Codable {
+    var dayName: String
+    var rating: Int
+    var shortTip: String
+}
+
 struct HoroscopeEngine {
     
     static func generateDailyHoroscope(zodiac: ZodiacSign, mbti: MBTIType, date: Date = Date()) -> DailyHoroscope {
@@ -108,5 +115,57 @@ struct HoroscopeEngine {
             }
         }()
         return "\(prefix)\n\n\(tip)"
+    }
+    
+    /// 生成一周运势趋势（7天概览）
+    static func generateWeeklyTrend(zodiac: ZodiacSign, baseDate: Date = Date()) -> [DailyOverview] {
+        let calendar = Calendar.current
+        let dayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+        
+        // 根据星座元素确定峰值日
+        let peakDayIndex: Int
+        switch zodiac.element {
+        case .fire: peakDayIndex = 1    // 周二
+        case .earth: peakDayIndex = 3   // 周四
+        case .air: peakDayIndex = 5     // 周六
+        case .water: peakDayIndex = 0   // 周一
+        }
+        
+        // 计算周一的日期
+        var components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: baseDate)
+        components.weekday = 2 // 周一
+        let mondayDate = calendar.date(from: components) ?? baseDate
+        
+        let tipPools: [[String]] = [
+            ["适合开启新计划", "直觉敏锐的一天", "能量充沛的好日子", "宜社交宜出门", "适合深度思考"],
+            ["沟通运在线", "财运小有惊喜", "适合团队协作", "灵感源源不断", "宜整理收纳"],
+            ["注意情绪调节", "适合处理琐事", "今日宜静不宜动", "关注身体健康", "避免冲动决策"],
+        ]
+        
+        var results: [DailyOverview] = []
+        for i in 0..<7 {
+            let daySeed = i * 7 + peakDayIndex * 13 + 42
+            
+            var rating: Int
+            if i == peakDayIndex {
+                rating = 5
+            } else if i == (peakDayIndex + 3) % 7 || i == (peakDayIndex + 4) % 7 {
+                rating = max(1, 5 - abs(i - peakDayIndex))
+            } else {
+                let baseRating = max(1, 4 - abs(i - peakDayIndex) / 2)
+                rating = baseRating
+            }
+            // 为周末两天稍微调高评分
+            if i >= 5 && rating < 3 { rating = 3 }
+            
+            let poolIndex: Int
+            if rating >= 4 { poolIndex = 0 }
+            else if rating >= 3 { poolIndex = 1 }
+            else { poolIndex = 2 }
+            let tip = tipPools[poolIndex][(daySeed + i) % tipPools[poolIndex].count]
+            
+            results.append(DailyOverview(dayName: dayNames[i], rating: rating, shortTip: tip))
+        }
+        return results
     }
 }

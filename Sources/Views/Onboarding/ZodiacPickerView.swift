@@ -78,11 +78,11 @@ struct ZodiacPickerView: View {
                 }
                 
                 GlowButton(
-                    title: "下一步：性格测试",
+                    title: "下一步",
                     icon: "arrow.right",
                     isDisabled: viewModel.selectedZodiac == nil
                 ) {
-                    viewModel.goToMBTITest()
+                    viewModel.goToTest()
                 }
                 .padding(.horizontal, 24)
             }

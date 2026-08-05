@@ -470,6 +470,36 @@ struct DimensionBar: View {
     }
 }
 
+/// 维度卡片（运势用）
+struct DimensionCard: View {
+    let icon: String
+    let label: String
+    let rating: Int
+    var color: Color = StarTheme.gold
+    
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 14))
+                .foregroundColor(color)
+            Text(label)
+                .font(StarTheme.captionFont(size: 10))
+                .foregroundColor(StarTheme.textSecondary)
+            HStack(spacing: 2) {
+                ForEach(1...5, id: \.self) { i in
+                    Image(systemName: i <= rating ? "star.fill" : "star")
+                        .font(.system(size: 8))
+                        .foregroundColor(i <= rating ? color : StarTheme.textTertiary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(color.opacity(0.08))
+        .cornerRadius(8)
+    }
+}
+
 /// 渐进显示文本
 struct TypingTextView: View {
     let text: String

@@ -47,6 +47,26 @@ struct MBTIType: Codable, Equatable, Hashable {
         self.jpScore = jpScore
     }
     
+    // MARK: - All 16 type instances
+    static let allTypes: [MBTIType] = {
+        let codes = ["INTJ", "INTP", "ENTJ", "ENTP", "INFJ", "INFP", "ENFJ", "ENFP",
+                     "ISTJ", "ISFJ", "ESTJ", "ESFJ", "ISTP", "ISFP", "ESTP", "ESFP"]
+        return codes.compactMap { MBTIType(code: $0) }
+    }()
+    
+    init?(code: String) {
+        guard code.count == 4 else { return nil }
+        let chars = Array(code.uppercased())
+        guard let ei = EIDimension(rawValue: String(chars[0])),
+              let sn = SNDimension(rawValue: String(chars[1])),
+              let tf = TFDimension(rawValue: String(chars[2])),
+              let jp = JPDimension(rawValue: String(chars[3])) else { return nil }
+        self.ei = ei
+        self.sn = sn
+        self.tf = tf
+        self.jp = jp
+    }
+    
     // MARK: - All 16 types
     static let names: [String: String] = [
         "INTJ": "建筑师",

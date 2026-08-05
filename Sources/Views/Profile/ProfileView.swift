@@ -3,6 +3,8 @@ import SwiftUI
 struct ProfileView: View {
     @ObservedObject var dataManager = UserDataManager.shared
     @State private var showResetAlert = false
+    @State private var showClearDataAlert = false
+    @State private var showEditSheet = false
     @State private var showContent = false
     
     var body: some View {
@@ -20,7 +22,14 @@ struct ProfileView: View {
                             zodiacDetailCard(profile)
                             mbtiDetailCard(profile)
                             dimensionCard(profile)
+                            
+                            // MARK: - V2.0: 个人信息
+                            personalInfoSection(profile)
+                            
                             actionButtons
+                            
+                            // MARK: - V2.0: 版本信息
+                            versionInfo
                             
                             Spacer(minLength: 40)
                         }
@@ -46,6 +55,31 @@ struct ProfileView: View {
             }
         } message: {
             Text("重置后将清除所有数据并返回引导页，此操作不可撤销。")
+        }
+        .alert("清除所有数据", isPresented: $showClearDataAlert) {
+            Button("取消", role: .cancel) {}
+            Button("确认清除", role: .destructive) {
+                UserDataManager.shared.resetAll()
+            }
+        } message: {
+            Text("此操作将清除所有个人数据、报告和匹配记录，不可恢复。")
+        }
+        .sheet(isPresented: $showEditSheet) {
+            if let profile = dataManager.userProfile {
+                EditProfileSheet(
+                    nickname: profile.nickname,
+                    gender: profile.gender,
+                    birthYear: profile.birthYear,
+                    onSave: { newNickname, newGender, newBirthYear in
+                        var updated = profile
+                        updated.nickname = newNickname
+                        updated.gender = newGender
+                        updated.birthYear = newBirthYear
+                        dataManager.saveProfile(updated)
+                        showEditSheet = false
+                    }
+                )
+            }
         }
     }
     
@@ -172,6 +206,193 @@ struct ProfileView: View {
         .cardStyle()
     }
     
+    // MARK: - V2.0: 个人信息
+    private func personalInfoSection(_ profile: UserProfile) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("个人资料", systemImage: "person.text.rectangle.fill")
+                .font(StarTheme.headlineFont(size: 16))
+                .foregroundColor(StarTheme.roseGold)
+            
+            VStack(spacing: 10) {
+                // 昵称
+                HStack {
+                    Text("昵称")
+                        .font(StarTheme.captionFont())
+                        .foregroundColor(StarTheme.textTertiary)
+                        .frame(width: 70, alignment: .leading)
+                    Text(profile.nickname.isEmpty ? "未设置" : profile.nickname)
+                        .font(StarTheme.bodyFont())
+                        .foregroundColor(profile.nickname.isEmpty ? StarTheme.textTertiary : StarTheme.textSecondary)
+                    Spacer()
+                }
+                
+                // 性别
+                HStack {
+                    Text("性别")
+                        .font(StarTheme.captionFont())
+                        .foregroundColor(StarTheme.textTertiary)
+                        .frame(width: 70, alignment: .leading)
+                    Text(genderDisplay(profile.gender))
+                        .font(StarTheme.bodyFont())
+                        .foregroundColor(profile.gender == nil ? StarTheme.textTertiary : StarTheme.textSecondary)
+                    Spacer()
+                }
+                
+                // 出生年份
+                HStack {
+                    Text("出生年份")
+                        .font(StarTheme.captionFont())
+                        .foregroundColor(StarTheme.textTertiary)
+                        .frame(width: 70, alignment: .leading)
+                    Text(birthYearDisplay(profile.birthYear))
+                        .font(StarTheme.bodyFont())
+                        .foregroundColor(profile.birthYear == nil ? StarTheme.textTertiary : StarTheme.textSecondary)
+                    Spacer()
+                }
+                
+                // 出生日期
+                HStack {
+                    Text("出生日期")
+                        .font(StarTheme.captionFont())
+                        .foregroundColor(StarTheme.textTertiary)
+                        .frame(width: 70, alignment: .leading)
+                    Text(birthDateDisplay(profile.birthDate))
+                        .font(StarTheme.bodyFont())
+                        .foregroundColor(profile.birthDate == nil ? StarTheme.textTertiary : StarTheme.textSecondary)
+                    Spacer()
+                }
+            }
+            
+            // 编辑按钮
+            Button {
+                showEditSheet = true
+            } label: {
+                HStack {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 13))
+                    Text("编辑个人资料")
+                        .font(StarTheme.bodyFont(size: 14))
+                }
+                .foregroundColor(StarTheme.gold)
+                .frame(maxWidth: .infinity)
+                .frame(height: 42)
+                .background(StarTheme.gold.opacity(0.1))
+                .cornerRadius(StarTheme.cornerRadiusSmall)
+                .overlay(
+                    RoundedRectangle(cornerRadius: StarTheme.cornerRadiusSmall)
+                        .stroke(StarTheme.gold.opacity(0.2), lineWidth: 1)
+                )
+            }
+        }
+        .padding(24)
+        .cardStyle()
+    }
+    
+    private func genderDisplay(_ gender: String?) -> String {
+        guard let gender = gender else { return "未设置" }
+        switch gender {
+        case "male": return "男"
+        case "female": return "女"
+        case "other": return "其他"
+        default: return "未设置"
+        }
+    }
+    
+    private func birthYearDisplay(_ year: Int?) -> String {
+        guard let year = year else { return "未设置" }
+        let currentYear = Calendar.current.component(.year, from: Date())
+        let age = currentYear - year
+        return "\(year)年 (\(age)岁)"
+    }
+    
+    private func birthDateDisplay(_ date: Date?) -> String {
+        guard let date = date else { return "未设置" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "yyyy年MM月dd日"
+        return formatter.string(from: date)
+    }
+    
+    // MARK: - 操作按钮
+    private var actionButtons: some View {
+        VStack(spacing: 12) {
+            Button {
+                showResetAlert = true
+            } label: {
+                HStack {
+                    Image(systemName: "arrow.counterclockwise")
+                    Text("重新测试")
+                }
+                .font(StarTheme.bodyFont())
+                .foregroundColor(StarTheme.textTertiary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(
+                    RoundedRectangle(cornerRadius: StarTheme.cornerRadiusSmall)
+                        .fill(StarTheme.cardBackground)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: StarTheme.cornerRadiusSmall)
+                                .stroke(StarTheme.cardBorder, lineWidth: 1)
+                        )
+                )
+            }
+            
+            Button {
+                showClearDataAlert = true
+            } label: {
+                HStack {
+                    Image(systemName: "trash")
+                    Text("清除所有数据")
+                }
+                .font(StarTheme.bodyFont())
+                .foregroundColor(StarTheme.errorRed.opacity(0.7))
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(
+                    RoundedRectangle(cornerRadius: StarTheme.cornerRadiusSmall)
+                        .fill(StarTheme.errorRed.opacity(0.08))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: StarTheme.cornerRadiusSmall)
+                                .stroke(StarTheme.errorRed.opacity(0.2), lineWidth: 1)
+                        )
+                )
+            }
+        }
+    }
+    
+    // MARK: - V2.0: 版本信息
+    private var versionInfo: some View {
+        VStack(spacing: 8) {
+            Text(appVersion)
+                .font(StarTheme.captionFont(size: 11))
+                .foregroundColor(StarTheme.textTertiary)
+            
+            Text("星格图谱 · 与星辰对话，与自我相遇")
+                .font(StarTheme.captionFont(size: 11))
+                .foregroundColor(StarTheme.textTertiary.opacity(0.6))
+        }
+        .padding(.top, 8)
+    }
+    
+    private var appVersion: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
+        return "V\(version) (\(build))"
+    }
+    
+    // MARK: - Helpers
+    private func detailRow(label: String, value: String) -> some View {
+        HStack(alignment: .top) {
+            Text(label)
+                .font(StarTheme.captionFont())
+                .foregroundColor(StarTheme.textTertiary)
+                .frame(width: 70, alignment: .leading)
+            Text(value)
+                .font(StarTheme.bodyFont())
+                .foregroundColor(StarTheme.textSecondary)
+        }
+    }
+    
     private func dimensionBar(label: String, leftLabel: String, rightLabel: String, leftScore: Int, rightScore: Int) -> some View {
         let total = leftScore + rightScore
         let leftRatio = total > 0 ? CGFloat(leftScore) / CGFloat(total) : 0.5
@@ -212,49 +433,6 @@ struct ProfileView: View {
         }
     }
     
-    // MARK: - 操作按钮
-    private var actionButtons: some View {
-        VStack(spacing: 12) {
-            Button {
-                showResetAlert = true
-            } label: {
-                HStack {
-                    Image(systemName: "arrow.counterclockwise")
-                    Text("重新测试")
-                }
-                .font(StarTheme.bodyFont())
-                .foregroundColor(StarTheme.textTertiary)
-                .frame(maxWidth: .infinity)
-                .frame(height: 48)
-                .background(
-                    RoundedRectangle(cornerRadius: StarTheme.cornerRadiusSmall)
-                        .fill(StarTheme.cardBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: StarTheme.cornerRadiusSmall)
-                                .stroke(StarTheme.cardBorder, lineWidth: 1)
-                        )
-                )
-            }
-            
-            Text("星格图谱 V1.0 · 与星辰对话，与自我相遇")
-                .font(StarTheme.captionFont(size: 11))
-                .foregroundColor(StarTheme.textTertiary)
-        }
-    }
-    
-    // MARK: - Helpers
-    private func detailRow(label: String, value: String) -> some View {
-        HStack(alignment: .top) {
-            Text(label)
-                .font(StarTheme.captionFont())
-                .foregroundColor(StarTheme.textTertiary)
-                .frame(width: 70, alignment: .leading)
-            Text(value)
-                .font(StarTheme.bodyFont())
-                .foregroundColor(StarTheme.textSecondary)
-        }
-    }
-    
     // MARK: - 空状态
     private var emptyState: some View {
         VStack(spacing: 16) {
@@ -264,6 +442,125 @@ struct ProfileView: View {
             Text("请先完成引导设置")
                 .font(StarTheme.bodyFont())
                 .foregroundColor(StarTheme.textSecondary)
+        }
+    }
+}
+
+// MARK: - 编辑个人资料 Sheet
+struct EditProfileSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    
+    @State private var nickname: String
+    @State private var selectedGender: String
+    @State private var birthYearText: String
+    
+    let onSave: (String, String?, Int?) -> Void
+    
+    let genderOptions = ["未设置", "男", "女", "其他"]
+    let genderValues = ["" as String?, "male" as String?, "female" as String?, "other" as String?]
+    
+    init(nickname: String, gender: String?, birthYear: Int?, onSave: @escaping (String, String?, Int?) -> Void) {
+        _nickname = State(initialValue: nickname)
+        _selectedGender = State(initialValue: gender ?? "")
+        _birthYearText = State(initialValue: birthYear.map { "\($0)" } ?? "")
+        self.onSave = onSave
+    }
+    
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                StarTheme.backgroundGradient
+                    .ignoresSafeArea()
+                
+                VStack(spacing: 24) {
+                    VStack(spacing: 16) {
+                        // 昵称
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("昵称")
+                                .font(StarTheme.captionFont())
+                                .foregroundColor(StarTheme.textTertiary)
+                            TextField("请输入昵称", text: $nickname)
+                                .font(StarTheme.bodyFont())
+                                .foregroundColor(StarTheme.textPrimary)
+                                .padding(12)
+                                .background(StarTheme.cardBackground)
+                                .cornerRadius(10)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .stroke(StarTheme.cardBorder, lineWidth: 1)
+                                )
+                        }
+                        
+                        // 性别
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("性别")
+                                .font(StarTheme.captionFont())
+                                .foregroundColor(StarTheme.textTertiary)
+                            
+                            HStack(spacing: 10) {
+                                ForEach(Array(zip(genderOptions, genderValues)), id: \.0) { label, value in
+                                    Button {
+                                        selectedGender = value ?? ""
+                                    } label: {
+                                        Text(label)
+                                            .font(StarTheme.bodyFont(size: 14))
+                                            .foregroundColor(selectedGender == (value ?? "") ? StarTheme.deepNavy : StarTheme.textSecondary)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 10)
+                                            .background(
+                                                selectedGender == (value ?? "")
+                                                    ? StarTheme.gold
+                                                    : StarTheme.cardBackground
+                                            )
+                                            .cornerRadius(10)
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // 出生年份
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("出生年份")
+                                .font(StarTheme.captionFont())
+                                .foregroundColor(StarTheme.textTertiary)
+                            TextField("例如: 1995", text: $birthYearText)
+                                .font(StarTheme.bodyFont())
+                                .foregroundColor(StarTheme.textPrimary)
+                                .keyboardType(.numberPad)
+                                .padding(12)
+                                .background(StarTheme.cardBackground)
+                                .cornerRadius(10)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .stroke(StarTheme.cardBorder, lineWidth: 1)
+                                )
+                        }
+                    }
+                    .padding(24)
+                    .cardStyle()
+                    
+                    // 保存按钮
+                    StarButton(title: "保存", action: {
+                        let genderValue: String? = selectedGender.isEmpty ? nil : selectedGender
+                        let birthYearValue = Int(birthYearText)
+                        onSave(nickname, genderValue, birthYearValue)
+                    }, icon: "checkmark")
+                    
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+            }
+            .navigationTitle("编辑个人资料")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("取消") {
+                        dismiss()
+                    }
+                    .foregroundColor(StarTheme.textSecondary)
+                }
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ class MatchViewModel: ObservableObject {
     @Published var matchResult: MatchResult?
     @Published var isAnalyzing: Bool = false
     @Published var matchHistory: [MatchResult] = []
+    @Published var showNewMatchSheet: Bool = false
     
     private let dataManager = UserDataManager.shared
     
@@ -82,13 +83,13 @@ class MatchViewModel: ObservableObject {
     
     func toggleTF() {
         withAnimation(StarTheme.smoothAnimation) {
-            selectedTFDim = selectedTFDim == .t ? .f : .f
+            selectedTFDim = selectedTFDim == .t ? .f : .t
         }
     }
     
     func toggleJP() {
         withAnimation(StarTheme.smoothAnimation) {
-            selectedJPDim = selectedJPDim == .j ? .p : .p
+            selectedJPDim = selectedJPDim == .j ? .p : .j
         }
     }
     
@@ -97,8 +98,6 @@ class MatchViewModel: ObservableObject {
             matchHistory = []
         }
         dataManager.matchHistory = []
-        dataManager.saveMatch(MatchResult(targetZodiac: .aries, targetMBTI: MBTIType(), overallScore: 0, thinkingSync: 0, emotionalResonance: 0, lifeRhythm: 0, relationshipAdvice: "", highlights: [], challenges: []))
-        // Re-save empty to clear
         if let data = try? JSONEncoder().encode([MatchResult]()) {
             UserDefaults.standard.set(data, forKey: "match_history")
         }
@@ -110,7 +109,11 @@ class MatchViewModel: ObservableObject {
         if score >= 65 { return StarTheme.gold }
         return StarTheme.roseGold
     }
-    
+
+    func scoreColor(fromDouble score: Double) -> Color {
+        scoreColor(Int(score))
+    }
+
     func scoreEmoji(_ score: Int) -> String {
         if score >= 85 { return "💫" }
         if score >= 75 { return "✨" }

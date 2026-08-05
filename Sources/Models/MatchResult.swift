@@ -1,5 +1,11 @@
 import Foundation
 
+struct Perspective: Codable, Equatable {
+    var title: String
+    var icon: String
+    var content: String
+}
+
 struct MatchResult: Codable, Identifiable {
     var id: UUID = UUID()
     var targetZodiac: ZodiacSign
@@ -12,4 +18,8 @@ struct MatchResult: Codable, Identifiable {
     var highlights: [String]  // 拉高匹配度的维度
     var challenges: [String]  // 需要磨合的维度
     var date: Date = Date()
+    // V2.0 新增
+    var constellationScore: Double = 0
+    var mbtiScore: Double = 0
+    var perspectives: [Perspective] = []
 }

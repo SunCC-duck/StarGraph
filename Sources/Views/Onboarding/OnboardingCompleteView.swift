@@ -24,6 +24,7 @@ struct OnboardingCompleteView: View {
                 if let zodiac = viewModel.selectedZodiac,
                    let report = viewModel.generatedReport {
                     comboCard(zodiac: zodiac, report: report)
+                    profileInfoCard
                     nicknameSection
                 }
                 
@@ -78,7 +79,7 @@ struct OnboardingCompleteView: View {
                     .opacity(isPhaseAtLeast(.mbtiAppear) ? 1 : 0)
                     .animation(.easeOut(duration: 0.4).delay(0.7), value: phase)
                 
-                if let mbti = viewModel.calculatedMBTI {
+                if let mbti = viewModel.selectedMBTIType ?? viewModel.calculatedMBTI {
                     ZodiacMBTICell(
                         symbol: String(mbti.code.prefix(1)),
                         name: mbti.code,
@@ -128,6 +129,59 @@ struct OnboardingCompleteView: View {
         .animation(.easeOut(duration: 0.6).delay(0.4), value: phase)
     }
     
+    // MARK: - 个人信息展示卡片
+    @ViewBuilder
+    private var profileInfoCard: some View {
+        let hasGender = viewModel.userGender != nil
+        let hasYear = viewModel.userBirthYear != nil
+        
+        if hasGender || hasYear {
+            VStack(spacing: 12) {
+                HStack(spacing: 6) {
+                    Image(systemName: "person.text.rectangle")
+                        .font(.system(size: 12))
+                        .foregroundColor(StarTheme.gold.opacity(0.7))
+                    Text("个人信息")
+                        .font(StarTheme.captionFont())
+                        .foregroundColor(StarTheme.gold.opacity(0.7))
+                    Spacer()
+                }
+                
+                HStack(spacing: 16) {
+                    if let gender = viewModel.userGender {
+                        HStack(spacing: 6) {
+                            Image(systemName: gender == "男" ? "figure.stand" : gender == "女" ? "figure.stand.dress" : "person")
+                                .font(.system(size: 14))
+                                .foregroundColor(StarTheme.textSecondary)
+                            Text(gender)
+                                .font(StarTheme.bodyFont())
+                                .foregroundColor(StarTheme.textPrimary)
+                        }
+                    }
+                    
+                    if let year = viewModel.userBirthYear {
+                        HStack(spacing: 6) {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 14))
+                                .foregroundColor(StarTheme.textSecondary)
+                            Text("\(String(year))年")
+                                .font(StarTheme.bodyFont())
+                                .foregroundColor(StarTheme.textPrimary)
+                        }
+                    }
+                    
+                    Spacer()
+                }
+            }
+            .padding(16)
+            .background(StarTheme.cardGradient)
+            .overlay(RoundedRectangle(cornerRadius: StarTheme.cornerRadiusMedium).stroke(StarTheme.cardBorder, lineWidth: 1))
+            .cornerRadius(StarTheme.cornerRadiusMedium)
+            .opacity(isPhaseAtLeast(.labelAppear) ? 1 : 0)
+            .animation(.easeOut(duration: 0.5).delay(1.1), value: phase)
+        }
+    }
+    
     // MARK: - Nickname
     private var nicknameSection: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -160,9 +214,10 @@ struct OnboardingCompleteView: View {
                 viewModel.nickname = nicknameInput.isEmpty ? "探索者" : nicknameInput
                 viewModel.completeOnboarding()
                 if let zodiac = viewModel.selectedZodiac,
-                   let mbti = viewModel.calculatedMBTI,
+                   let mbti = viewModel.selectedMBTIType ?? viewModel.calculatedMBTI,
                    let report = viewModel.generatedReport {
                     var profile = UserProfile(zodiacSign: zodiac, mbtiType: mbti, nickname: viewModel.nickname, starLabel: report.starLabel)
+                    profile.starLabel = report.starLabel
                     withAnimation(.easeInOut(duration: 0.8)) {
                         onComplete(profile)
                     }

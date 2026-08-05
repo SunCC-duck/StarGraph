@@ -4,36 +4,91 @@ import Foundation
 struct MatchEngine {
     
     static func calculateMatch(userZodiac: ZodiacSign, userMBTI: MBTIType, targetZodiac: ZodiacSign, targetMBTI: MBTIType) -> MatchResult {
-        let zodiacScore = calculateZodiacScore(userZodiac, targetZodiac)
+        let constellationScore = Double(ConstellationCompatibility.score(userZodiac, targetZodiac))
         let eiScore = calculateEIScore(userMBTI, targetMBTI)
         let snScore = calculateSNScore(userMBTI, targetMBTI)
         let tfScore = calculateTFScore(userMBTI, targetMBTI)
         let jpScore = calculateJPScore(userMBTI, targetMBTI)
+        let mbtiScore = Double(eiScore + snScore + tfScore + jpScore) / 4.0
         let thinkingSync = (snScore * 65 + eiScore * 35) / 100
-        let emotionalResonance = (tfScore * 60 + zodiacScore * 40) / 100
+        let emotionalResonance = (tfScore * 60 + Int(constellationScore) * 40) / 100
         let lifeRhythm = (jpScore * 55 + eiScore * 45) / 100
-        let overallScore = (zodiacScore * 20 + eiScore * 15 + snScore * 25 + tfScore * 25 + jpScore * 15) / 100
-        let highlights = generateHighlights(zodiacScore: zodiacScore, eiScore: eiScore, snScore: snScore, tfScore: tfScore, jpScore: jpScore)
-        let challenges = generateChallenges(zodiacScore: zodiacScore, eiScore: eiScore, snScore: snScore, tfScore: tfScore, jpScore: jpScore)
+        let overallScore = Int(constellationScore * 0.4 + mbtiScore * 0.6)
+        let highlights = generateHighlights(zodiacScore: Int(constellationScore), eiScore: eiScore, snScore: snScore, tfScore: tfScore, jpScore: jpScore)
+        let challenges = generateChallenges(zodiacScore: Int(constellationScore), eiScore: eiScore, snScore: snScore, tfScore: tfScore, jpScore: jpScore)
         let advice = generateRelationshipAdvice(overall: overallScore, userZodiac: userZodiac, targetZodiac: targetZodiac, userMBTI: userMBTI, targetMBTI: targetMBTI)
-        return MatchResult(targetZodiac: targetZodiac, targetMBTI: targetMBTI, overallScore: overallScore, thinkingSync: thinkingSync, emotionalResonance: emotionalResonance, lifeRhythm: lifeRhythm, relationshipAdvice: advice, highlights: highlights, challenges: challenges)
+        let perspectives = generatePerspectives(userZodiac: userZodiac, userMBTI: userMBTI, targetZodiac: targetZodiac, targetMBTI: targetMBTI)
+        return MatchResult(
+            targetZodiac: targetZodiac,
+            targetMBTI: targetMBTI,
+            overallScore: overallScore,
+            thinkingSync: thinkingSync,
+            emotionalResonance: emotionalResonance,
+            lifeRhythm: lifeRhythm,
+            relationshipAdvice: advice,
+            highlights: highlights,
+            challenges: challenges,
+            constellationScore: constellationScore,
+            mbtiScore: mbtiScore,
+            perspectives: perspectives
+        )
     }
     
-    private static func calculateZodiacScore(_ a: ZodiacSign, _ b: ZodiacSign) -> Int {
-        if a == b { return 85 }
-        switch (a.element, b.element) {
-        case (.fire, .air), (.air, .fire): return 90
-        case (.earth, .water), (.water, .earth): return 88
-        case (.fire, .fire): return 82
-        case (.air, .air): return 78
-        case (.earth, .earth): return 80
-        case (.water, .water): return 84
-        case (.fire, .earth), (.earth, .fire): return 55
-        case (.fire, .water), (.water, .fire): return 40
-        case (.air, .earth), (.earth, .air): return 60
-        case (.air, .water), (.water, .air): return 65
-        default: return 60
+    private static func generatePerspectives(userZodiac: ZodiacSign, userMBTI: MBTIType, targetZodiac: ZodiacSign, targetMBTI: MBTIType) -> [Perspective] {
+        let selfView = generateSelfPerspective(userZodiac: userZodiac, userMBTI: userMBTI, targetZodiac: targetZodiac, targetMBTI: targetMBTI)
+        let otherView = generateOtherPerspective(userZodiac: userZodiac, userMBTI: userMBTI, targetZodiac: targetZodiac, targetMBTI: targetMBTI)
+        let dynamics = generateDynamicsPerspective(userZodiac: userZodiac, userMBTI: userMBTI, targetZodiac: targetZodiac, targetMBTI: targetMBTI)
+        return [
+            Perspective(title: "我眼中的对方", icon: "🧠", content: selfView),
+            Perspective(title: "对方眼中的我", icon: "💖", content: otherView),
+            Perspective(title: "我们的关系动态", icon: "🌊", content: dynamics)
+        ]
+    }
+    
+    private static func generateSelfPerspective(userZodiac: ZodiacSign, userMBTI: MBTIType, targetZodiac: ZodiacSign, targetMBTI: MBTIType) -> String {
+        let zodiacDesc = ConstellationCompatibility.description(userZodiac, targetZodiac)
+        let eiDesc: String
+        if userMBTI.ei != targetMBTI.ei {
+            eiDesc = userMBTI.ei == .e ? "对方的内向让你感到神秘而有深度，你会不自觉地想了解更多。" : "对方的外向让你感受到一种扑面而来的活力，虽然有时让你应接不暇，却也让你感到被带动。"
+        } else {
+            eiDesc = userMBTI.ei == .e ? "你们都是外向型，相处时能量满满、话题不断，但也需要注意给彼此留出沉淀的空间。" : "你们都是内向型，彼此能理解那种需要独处充电的感受，在一起时可以享受高质量的安静相伴。"
         }
+        return "\(zodiacDesc.prefix(zodiacDesc.count / 2))\(eiDesc)你的\(userMBTI.code)特质让你习惯以某种方式解读对方的行为，而对方的\(targetMBTI.code)×\(targetZodiac.rawValue)组合则带来了一种独特的磁场，让你既感到新鲜又充满好奇。"
+    }
+    
+    private static func generateOtherPerspective(userZodiac: ZodiacSign, userMBTI: MBTIType, targetZodiac: ZodiacSign, targetMBTI: MBTIType) -> String {
+        let tfDesc: String
+        if userMBTI.tf != targetMBTI.tf {
+            tfDesc = userMBTI.tf == .t ? "对方可能会觉得你的理性有时显得疏离，但他们也深深欣赏你的客观与可靠。" : "对方可能会觉得你的感性令人心动，但也偶尔会困惑于你以情绪主导的决策方式。"
+        } else {
+            tfDesc = userMBTI.tf == .f ? "你们都是感性主导，对方能在你身上感受到深度的情感共鸣，这种被理解的感觉非常珍贵。" : "你们都是理性主导，对方认可你的逻辑与条理，但在情感表达上可能需要你更多主动。"
+        }
+        let zodiacDesc: String = {
+            switch targetZodiac.element {
+            case .fire: return "作为一个火象星座，对方本能地被你的热情和行动力所吸引，他们欣赏你敢于做自己的勇气。"
+            case .earth: return "作为一个土象星座，对方看重你的稳定和可靠，你给他们一种可以放心依靠的踏实感。"
+            case .air: return "作为一个风象星座，对方被你思维的灵动和独特视角所吸引，和你聊天永远不觉得无聊。"
+            case .water: return "作为一个水象星座，对方能感受到你内心那份深藏的温柔，你给他们一种安心袒露自己的安全感。"
+            }
+        }()
+        return "\(zodiacDesc)\(tfDesc)在你们的关系中，对方会因你的\(userZodiac.rawValue)×\(userMBTI.code)特质而对你产生独特的信任和依赖。"
+    }
+    
+    private static func generateDynamicsPerspective(userZodiac: ZodiacSign, userMBTI: MBTIType, targetZodiac: ZodiacSign, targetMBTI: MBTIType) -> String {
+        let elementCombo = ConstellationCompatibility.tier(userZodiac, targetZodiac)
+        let elementDesc: String
+        switch elementCombo {
+        case "best": elementDesc = "你们的星座元素天然互补，这种底层能量的契合让关系拥有很好的底色。"
+        case "good": elementDesc = "你们的星座元素有一定默契，虽然不是天生绝配，但在一起能激发出不错的化学反应。"
+        default: elementDesc = "你们的星座元素之间存在天然张力，这种差异既是挑战也是让你们关系更有深度和层次的原因。"
+        }
+        let jpDesc: String
+        if userMBTI.jp != targetMBTI.jp {
+            jpDesc = userMBTI.jp == .j ? "你喜欢规划和秩序，而对方更偏向随性灵活，这种差异可以成为互补：你提供框架，对方带来惊喜。" : "你享受随性自由，对方则偏爱计划分明，你们可以在规划与即兴之间找到一个美妙的平衡点。"
+        } else {
+            jpDesc = userMBTI.jp == .j ? "你们都是计划型，在一起时会共同构建有序的生活，但也要注意给彼此留一些自由发挥的余地。" : "你们都是随性型，相处氛围轻松自在，不过在某些重要决策上可能需要一起培养规划的习惯。"
+        }
+        return "\(elementDesc)\(jpDesc)当\(userZodiac.symbol)\(userMBTI.code)遇见\(targetZodiac.symbol)\(targetMBTI.code)，一段独特的关系动态就此展开。你们的互动充满了层次感和成长的可能。"
     }
     
     private static func calculateEIScore(_ a: MBTIType, _ b: MBTIType) -> Int {
